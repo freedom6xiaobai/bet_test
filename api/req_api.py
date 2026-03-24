@@ -1,24 +1,5 @@
-
+from api import Fore, MANIFOLD_API_KEY, datetime
 import requests
-from datetime import datetime
-import re
-from difflib import SequenceMatcher
-
-#
-def normalize_key(question: str) -> str:
-    # 去标点、转小写、只保留实词
-    q = question.lower()
-    q = re.sub(r'[^\w\s]', '', q)  # 去标点
-    words = q.split()
-    # 去掉无意义停用词
-    stopwords = {'will', 'the', 'a', 'an', 'be', 'in', 'by', 'to', 'of', 'or', 'and', 'is', 'on'}
-    keywords = [w for w in words if w not in stopwords]
-    return ' '.join(keywords[:6])  # 取前6个实词
-
-
-#
-def similar(a: str, b: str) -> float:
-    return SequenceMatcher(None, a.lower(), b.lower()).ratio()
 
 
 # ─────────────────────────────────────────
@@ -157,10 +138,11 @@ class ManifoldAPI:
     BASE = "https://api.manifold.markets/v0"
 
     # Manifold 的市场结构比较复杂，且没有直接的价格数据接口。我们只能获取市场列表和一些基本信息。
-    def get_markets(self, limit=50) -> list[dict]:
+    @staticmethod
+    def get_markets(limit=50) -> list[dict]:
         try:
             r = requests.get(
-                f"{self.BASE}/search-markets",
+                f"{ManifoldAPI.BASE}/search-markets",
                 params={"limit": limit, },
                 timeout=10
             )
@@ -172,7 +154,8 @@ class ManifoldAPI:
             return []
 
     # Manifold 的市场数据结构非常不统一，我们需要根据实际返回的数据来解析。以下是一个示例解析函数，可能需要根据实际数据调整。
-    def parse_markets(self, raw: list) -> list[dict]:
+    @staticmethod
+    def parse_markets(raw: list) -> list[dict]:
         out = []
         '''
 {
@@ -227,7 +210,10 @@ class ManifoldAPI:
         return out
 
     # Manifold 的下注接口需要提供市场ID、选择的结果（YES/NO）和下注金额（Mana数量）。以下是一个示例下注函数。
-    def place_bet(self, contract_id: str, outcome: str = 'NO', amount: int = 10) -> dict:
+    @staticmethod
+    def place_bet(contract_id: str, outcome: str = 'NO', amount: int = 10) -> dict:
+        print(Fore.RED, "test")
+        return {}
         """
         下注
         contract_id : 市场 id

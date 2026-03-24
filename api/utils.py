@@ -1,4 +1,29 @@
+from api import time, Fore, Style, INSURANCE_MAX_YES, DRY_RUN, ARBIT_MIN_DELTA
+import re
+from difflib import SequenceMatcher
+
+from api.req_api import ManifoldAPI
+
+
 class Utils:
+
+    #
+    @staticmethod
+    def normalize_key(question: str) -> str:
+        # 去标点、转小写、只保留实词
+        q = question.lower()
+        q = re.sub(r'[^\w\s]', '', q)  # 去标点
+        words = q.split()
+        # 去掉无意义停用词
+        stopwords = {'will', 'the', 'a', 'an', 'be', 'in', 'by', 'to', 'of', 'or', 'and', 'is', 'on'}
+        keywords = [w for w in words if w not in stopwords]
+        return ' '.join(keywords[:6])  # 取前6个实词
+
+    #
+    @staticmethod
+    def similar(a: str, b: str) -> float:
+        return SequenceMatcher(None, a.lower(), b.lower()).ratio()
+
     # ── 策略一：保险模型 ───────────────────
     '''
 年化收益率 = 单次利润率 × 每年可做次数 × 100
@@ -7,12 +32,12 @@ class Utils:
 profit_rate   = 0.08 / 0.92 = 8.7%
 annual_return = 8.7% × 12.17 = 105.8%
     '''
-
-    def scan_insurance(self) -> list[dict]:
+    @staticmethod
+    def scan_insurance(all_markets: list[dict]) -> list[dict]:
         """找 Yes 价格极低的市场，买 No 收保费"""
         MIN_VOLUME = 10
         signals = []
-        for m in self.all_markets:
+        for m in all_markets:
             yp = m["yes_price"]
             if not 0.02 <= yp <= INSURANCE_MAX_YES:  # Yes价格过高就没什么保险价值了
                 continue
@@ -23,7 +48,7 @@ annual_return = 8.7% × 12.17 = 105.8%
             profit = m["yes_price"]
             roi = round(profit / cost * 100, 1)  # 单次利润率 = yes利润 / no成本
             days = (m.get("close_date_time", 0) - int(time.time() * 1000)) / (1000 * 60 * 60 * 24)  # 距离到期的天数
-            if days < 1 & days > 30:  # 到期时间太短来不及操作，或者到期时间太长不确定性太大，都不适合做保险
+            if days < 1 or days > 30:  # 到期时间太短来不及操作，或者到期时间太长不确定性太大，都不适合做保险
                 continue
             annual_return = round((profit / cost) * (365 / 30) * 100, 1)
             signals.append({
@@ -40,7 +65,7 @@ annual_return = 8.7% × 12.17 = 105.8%
 
             # insert if-for invoke manifold API自动交易
             if not DRY_RUN and m["platform"] == "Manifold":
-                bet_response = self.manifold.place_bet(contract_id=m["id"])
+                bet_response = ManifoldAPI.place_bet(contract_id=m["id"])
                 if bet_response.get("success"):
                     print(Fore.GREEN + f"  [已下注] {m['question'][:50]}... 买 NO @ {cost:.3f}")
                 else:
@@ -72,13 +97,13 @@ annual_return = 8.7% × 12.17 = 105.8%
     2. 需要考虑交易成本（手续费）和资金占用时间，如果利润空间较小，可能不划算。
     
     '''
-
-    # def scan_arbitrage(self) -> list[dict]:
+    # @staticmethod
+    # def scan_arbitrage() -> list[dict]:
     #     """同一议题在不同平台价格不一致"""
     #     signals = []
     #     keywords_seen: dict[str, dict] = {}
     #
-    #     for m in self.all_markets:
+    #     for m in all_markets:
     #         # 用问题前20字作为模糊匹配key
     #         # key = m["question"][:20].lower().strip()
     #         key = normalize_key(m["question"])
@@ -101,9 +126,10 @@ annual_return = 8.7% × 12.17 = 105.8%
     #
     #     return sorted(signals, key=lambda x: x["delta"], reverse=True)
 
-    def scan_arbitrage(self) -> list[dict]:
+    @staticmethod
+    def scan_arbitrage(all_markets: list[dict]) -> list[dict]:
         signals = []
-        markets = self.all_markets
+        markets = all_markets
 
         for i, m in enumerate(markets):
             for j, prev in enumerate(markets):
@@ -111,9 +137,9 @@ annual_return = 8.7% × 12.17 = 105.8%
                 if m["platform"] == prev["platform"]: continue  # 同平台跳过
 
                 # 先快速过滤：关键词匹配
-                if normalize_key(m["question"]) != normalize_key(prev["question"]):
+                if Utils.normalize_key(m["question"]) != Utils.normalize_key(prev["question"]):
                     # 再用相似度兜底
-                    if similar(m["question"], prev["question"]) < 0.80:
+                    if Utils.similar(m["question"], prev["question"]) < 0.80:
                         continue
 
                 delta = abs(m["yes_price"] - prev["yes_price"])
@@ -132,7 +158,8 @@ annual_return = 8.7% × 12.17 = 105.8%
         return sorted(signals, key=lambda x: x["delta"], reverse=True)
 
     # ── 输出格式化 ─────────────────
-    def print_insurance(self, signals: list[dict]):
+    @staticmethod
+    def print_insurance(signals: list[dict]):
         if not signals:
             return
         print(Fore.YELLOW + f"\n{'─' * 60}")
@@ -144,7 +171,8 @@ annual_return = 8.7% × 12.17 = 105.8%
             print(Fore.WHITE + Style.DIM + f"     {s['annual_est']}  到期:{s['end_date']}\n")
 
     # ── 输出格式化 ─────────────────
-    def print_arbitrage(self, signals: list[dict]):
+    @staticmethod
+    def print_arbitrage(signals: list[dict]):
         if not signals:
             return
         print(Fore.CYAN + f"\n{'─' * 60}")

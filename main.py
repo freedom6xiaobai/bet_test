@@ -12,32 +12,9 @@ API 申请：
     Kalshi     : https://kalshi.com/api-docs  (需注册)
     Manifold   : https://docs.manifold.markets (无需注册，公开)
 """
-
-
-
-
-# ─────────────────────────────────────────
-# 配置
-# ─────────────────────────────────────────
-KALSHI_API_KEY = os.getenv("KALSHI_API_KEY", "")
-# 需要先获取 API Key
-# https://manifold.markets/profile → API key
-MANIFOLD_API_KEY = os.getenv("MANIFOLD_API_KEY", "")
-
-POLL_INTERVAL_INSURANCE = 60  # 保险模型 60s
-POLL_INTERVAL_ARBITRAGE = 5  # 套利 5s
-
-INSURANCE_MAX_YES = 0.12  # Yes 价格低于12¢才考虑保险模型 ✅, 低于12代表不可能发生，高于12代表可能发生
-
-# INSUR_MIN_DELTA = 0.04  # 保险盈利超过6¢就平仓 💰💵
-# YES 上涨超过0.30¢就发出平仓信号，避免被割韭菜
-
-
-ARBIT_MIN_DELTA = 0.04  # 跨平台价差超过4¢发出套利信号 💰💵
-
-DRY_RUN = False # 仅打印信号，不执行交易
-
-
+from api import Fore, Style, KALSHI_API_KEY, DRY_RUN, POLL_INTERVAL_ARBITRAGE, POLL_INTERVAL_INSURANCE, datetime, time
+from api.utils import Utils
+from api.req_api import ManifoldAPI
 
 
 # ─────────────────────────────────────────
@@ -72,8 +49,6 @@ class SignalEngine:
               # f"Kalshi {len(kalshi_markets)} | "
               f"Manifold {len(manifold_markets)} 个市场")
 
-
-
     # ── 主循环 ─────────────────
     def run(self):
         print(Fore.CYAN + "\n" + "═" * 60)
@@ -92,12 +67,12 @@ class SignalEngine:
 
                 # 套利：每轮都跑（5s）
                 self.fetch_all()
-                arbitrage_signals = self.scan_arbitrage()  # 跨平台套利信号
+                arbitrage_signals = Utils.scan_arbitrage(all_markets=self.all_markets)  # 跨平台套利信号
 
                 # 保险模型：60s 才跑一次
                 insurance_signals = []
                 if now - last_insurance_time >= POLL_INTERVAL_INSURANCE:
-                    insurance_signals = self.scan_insurance()
+                    insurance_signals = Utils.scan_insurance(all_markets=self.all_markets)
                     last_insurance_time = now
                     print(Fore.WHITE + Style.DIM +
                           f"\n  [{ts()}] 本轮保险check完成，{POLL_INTERVAL_INSURANCE}s 后刷新 | "
@@ -106,8 +81,8 @@ class SignalEngine:
                 if not insurance_signals and not arbitrage_signals:
                     print(Fore.WHITE + Style.DIM + f"  [{ts()}] 暂无信号，等待下轮...")
                 else:
-                    self.print_insurance(insurance_signals)
-                    self.print_arbitrage(arbitrage_signals)
+                    Utils.print_insurance(insurance_signals)
+                    Utils.print_arbitrage(arbitrage_signals)
                     self.signals.extend(insurance_signals + arbitrage_signals)
 
                 print(Fore.WHITE + Style.DIM +
