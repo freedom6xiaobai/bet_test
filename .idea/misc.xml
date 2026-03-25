@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="Black">
+    <option name="sdkName" value="Python 3.11 (bet_test)" />
+  </component>
   <component name="CompilerConfiguration">
     <bytecodeTargetLevel target="8" />
   </component>
@@ -16,7 +19,7 @@
       </MavenGeneralSettings>
     </option>
   </component>
-  <component name="ProjectRootManager" version="2" project-jdk-name="Python 3.10 (bet_test)" project-jdk-type="Python SDK" />
+  <component name="ProjectRootManager" version="2" project-jdk-name="Python 3.11 (bet_test)" project-jdk-type="Python SDK" />
   <component name="ScalaSbtSettings">
     <option name="customVMPath" />
   </component>

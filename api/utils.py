@@ -1,4 +1,4 @@
-from api import time, Fore, Style, INSURANCE_MAX_YES, DRY_RUN, ARBIT_MIN_DELTA
+from api import time, Fore, Style, INSURANCE_MAX_YES, DRY_RUN, ARBIT_MIN_DELTA, datetime
 import re
 from difflib import SequenceMatcher
 
@@ -32,6 +32,7 @@ class Utils:
 profit_rate   = 0.08 / 0.92 = 8.7%
 annual_return = 8.7% × 12.17 = 105.8%
     '''
+
     @staticmethod
     def scan_insurance(all_markets: list[dict]) -> list[dict]:
         """找 Yes 价格极低的市场，买 No 收保费"""
@@ -97,6 +98,7 @@ annual_return = 8.7% × 12.17 = 105.8%
     2. 需要考虑交易成本（手续费）和资金占用时间，如果利润空间较小，可能不划算。
     
     '''
+
     # @staticmethod
     # def scan_arbitrage() -> list[dict]:
     #     """同一议题在不同平台价格不一致"""
@@ -161,6 +163,7 @@ annual_return = 8.7% × 12.17 = 105.8%
     @staticmethod
     def print_insurance(signals: list[dict]):
         if not signals:
+            print(Fore.WHITE + Style.DIM + f"  [{Utils.ts()}] 暂无信号，等待下轮...")
             return
         print(Fore.YELLOW + f"\n{'─' * 60}")
         print(Fore.YELLOW + f"  🛡️  保险模型信号 × {len(signals)}")
@@ -174,6 +177,7 @@ annual_return = 8.7% × 12.17 = 105.8%
     @staticmethod
     def print_arbitrage(signals: list[dict]):
         if not signals:
+            print(Fore.WHITE + Style.DIM + f"  [{Utils.ts()}] 暂无信号，等待下轮...")
             return
         print(Fore.CYAN + f"\n{'─' * 60}")
         print(Fore.CYAN + f"  ⚡ 跨平台套利信号 × {len(signals)}")
@@ -183,3 +187,7 @@ annual_return = 8.7% × 12.17 = 105.8%
             print(Fore.GREEN + f"  买  : {s['buy']}")
             print(Fore.RED + f"  卖  : {s['sell']}")
             print(Fore.YELLOW + f"  价差: {s['delta']:.3f}  预期利润: {s['profit']}\n")
+
+    @staticmethod
+    def ts():
+        return datetime.now().strftime("%H:%M:%S")

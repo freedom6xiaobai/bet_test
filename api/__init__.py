@@ -2,8 +2,13 @@ import os
 import time
 from datetime import datetime
 from colorama import init, Fore, Style
+from dotenv import load_dotenv
 
+#log init
 init(autoreset=True)
+
+# 加载环境变量
+load_dotenv()
 
 
 # ─────────────────────────────────────────

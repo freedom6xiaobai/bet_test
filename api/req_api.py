@@ -1,4 +1,4 @@
-from api import Fore, MANIFOLD_API_KEY, datetime
+from api import Fore, MANIFOLD_API_KEY, datetime, time
 import requests
 
 
@@ -140,6 +140,7 @@ class ManifoldAPI:
     # Manifold 的市场结构比较复杂，且没有直接的价格数据接口。我们只能获取市场列表和一些基本信息。
     @staticmethod
     def get_markets(limit=50) -> list[dict]:
+        time.sleep(0.2)  # ✅ 限速（关键位置）
         try:
             r = requests.get(
                 f"{ManifoldAPI.BASE}/search-markets",
@@ -211,7 +212,7 @@ class ManifoldAPI:
 
     # Manifold 的下注接口需要提供市场ID、选择的结果（YES/NO）和下注金额（Mana数量）。以下是一个示例下注函数。
     @staticmethod
-    def place_bet(contract_id: str, outcome: str = 'NO', amount: int = 10) -> dict:
+    def place_bet(contract_id: str, outcome: str = 'NO', amount: int = 1) -> dict:
         print(Fore.RED, "test")
         return {}
         """
@@ -225,7 +226,7 @@ class ManifoldAPI:
             return {}
         try:
             r = requests.post(
-                f"{self.BASE}/bet",
+                f"{ManifoldAPI.BASE}/bet",
                 headers={"Authorization": f"Key {MANIFOLD_API_KEY}"},
                 json={
                     "contractId": contract_id,
@@ -241,11 +242,12 @@ class ManifoldAPI:
             return {}
 
     # ManifoldAPI 加卖出方法
-    def sell_shares(self, contract_id: str, outcome: str) -> dict:
+    @staticmethod
+    def sell_shares(contract_id: str, outcome: str) -> dict:
         """卖出所有持仓份额"""
         try:
             r = requests.post(
-                f"{self.BASE}/market/{contract_id}/sell",
+                f"{ManifoldAPI.BASE}/market/{contract_id}/sell",
                 headers={"Authorization": f"Key {MANIFOLD_API_KEY}"},
                 json={"outcome": outcome},
                 timeout=10
