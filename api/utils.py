@@ -26,17 +26,17 @@ class Utils:
 
     # ── 策略一：保险模型 ───────────────────
     '''
-年化收益率 = 单次利润率 × 每年可做次数 × 100
-
-例：Yes=$0.08, No=$0.92
-profit_rate   = 0.08 / 0.92 = 8.7%
-annual_return = 8.7% × 12.17 = 105.8%
+    年化收益率 = 单次利润率 × 每年可做次数 × 100
+    
+    例：Yes=$0.08, No=$0.92
+    profit_rate   = 0.08 / 0.92 = 8.7%
+    annual_return = 8.7% × 12.17 = 105.8%
     '''
 
     @staticmethod
     def scan_insurance(all_markets: list[dict]) -> list[dict]:
         """找 Yes 价格极低的市场，买 No 收保费"""
-        MIN_VOLUME = 10
+        MIN_VOLUME = 100
         signals = []
         for m in all_markets:
             yp = m["yes_price"]
@@ -66,9 +66,15 @@ annual_return = 8.7% × 12.17 = 105.8%
 
             # insert if-for invoke manifold API自动交易
             if not DRY_RUN and m["platform"] == "Manifold":
+                # 先判断是否有仓位，有仓位跳过，没有仓位才下
+                if m["id"] in ManifoldAPI.open_positions:
+                    print(Fore.RED + Style.DIM + f"  [跳过] 已有持仓: {m['question'][:40]}")
+                    continue
+
                 bet_response = ManifoldAPI.place_bet(contract_id=m["id"])
-                if bet_response.get("success"):
+                if bet_response.get("betId"):
                     print(Fore.GREEN + f"  [已下注] {m['question'][:50]}... 买 NO @ {cost:.3f}")
+                    ManifoldAPI.open_positions.add(m["id"])  # ← 下注成功后加入缓存，避免同轮重复
                 else:
                     print(Fore.RED + f"  [下注失败] {m['question'][:50]}... 买 NO @ {cost:.3f}")
 
@@ -98,35 +104,6 @@ annual_return = 8.7% × 12.17 = 105.8%
     2. 需要考虑交易成本（手续费）和资金占用时间，如果利润空间较小，可能不划算。
     
     '''
-
-    # @staticmethod
-    # def scan_arbitrage() -> list[dict]:
-    #     """同一议题在不同平台价格不一致"""
-    #     signals = []
-    #     keywords_seen: dict[str, dict] = {}
-    #
-    #     for m in all_markets:
-    #         # 用问题前20字作为模糊匹配key
-    #         # key = m["question"][:20].lower().strip()
-    #         key = normalize_key(m["question"])
-    #         if key in keywords_seen:
-    #             prev = keywords_seen[key]
-    #             delta = abs(m["yes_price"] - prev["yes_price"])
-    #             if delta >= ARBIT_MIN_DELTA:
-    #                 buy_side = m if m["yes_price"] < prev["yes_price"] else prev  # 买入价格更低的那个
-    #                 sell_side = prev if m["yes_price"] < prev["yes_price"] else m  # 卖出价格更高的那个
-    #                 signals.append({
-    #                     "type": "⚡ 跨平台套利",
-    #                     "question": m["question"][:55],
-    #                     "buy": f"{buy_side['platform']} Yes @ {buy_side['yes_price']:.3f}",
-    #                     "sell": f"{sell_side['platform']} No @ {sell_side['no_price']:.3f}",
-    #                     "delta": round(delta, 4),
-    #                     "profit": f"${round(delta - 0.02, 4):.3f} 扣手续费后",
-    #                 })
-    #         else:
-    #             keywords_seen[key] = m
-    #
-    #     return sorted(signals, key=lambda x: x["delta"], reverse=True)
 
     @staticmethod
     def scan_arbitrage(all_markets: list[dict]) -> list[dict]:

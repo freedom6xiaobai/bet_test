@@ -18,6 +18,7 @@ KALSHI_API_KEY = os.getenv("KALSHI_API_KEY", "")
 # 需要先获取 API Key
 # https://manifold.markets/profile → API key
 MANIFOLD_API_KEY = os.getenv("MANIFOLD_API_KEY", "")
+MANIFOLD_USER_ID = os.getenv("MANIFOLD_USER_ID", "")
 
 POLL_INTERVAL_INSURANCE = 60  # 保险模型 60s
 POLL_INTERVAL_ARBITRAGE = 5  # 套利 5s

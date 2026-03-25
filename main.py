@@ -106,3 +106,12 @@ class SignalEngine:
 
 if __name__ == "__main__":
     SignalEngine().run()
+    while True:
+        try:
+            schedule.run_pending()
+            time.sleep(1)
+        except KeyboardInterrupt:
+            print(Fore.YELLOW + "\n  🛑 程序已终止")
+            break
+        except Exception as e:
+            print(Fore.RED + f"\n  ❌ 程序错误: {e}")

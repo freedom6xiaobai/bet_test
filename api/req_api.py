@@ -1,4 +1,4 @@
-from api import Fore, MANIFOLD_API_KEY, datetime, time
+from api import Fore, MANIFOLD_API_KEY, MANIFOLD_USER_ID, datetime, time
 import requests
 
 
@@ -137,6 +137,11 @@ class KalshiAPI:
 class ManifoldAPI:
     BASE = "https://api.manifold.markets/v0"
 
+    open_positions: set[str] = set()  # 存储当前持仓的市场ID
+
+    def __init__(self):
+        ManifoldAPI.get_all_my_bets()  # 初始化时查询持仓，填充 open_positions 集合
+
     # Manifold 的市场结构比较复杂，且没有直接的价格数据接口。我们只能获取市场列表和一些基本信息。
     @staticmethod
     def get_markets(limit=50) -> list[dict]:
@@ -213,8 +218,6 @@ class ManifoldAPI:
     # Manifold 的下注接口需要提供市场ID、选择的结果（YES/NO）和下注金额（Mana数量）。以下是一个示例下注函数。
     @staticmethod
     def place_bet(contract_id: str, outcome: str = 'NO', amount: int = 1) -> dict:
-        print(Fore.RED, "test")
-        return {}
         """
         下注
         contract_id : 市场 id
@@ -257,3 +260,26 @@ class ManifoldAPI:
         except Exception as e:
             print(Fore.RED + f"  [卖出失败] {e}")
             return {}
+
+    # 查询当前市场的持仓
+    @staticmethod
+    def get_all_my_bets() -> bool:
+        try:
+            r = requests.get(
+                f"{ManifoldAPI.BASE}/bets",
+                headers={"Authorization": f"Key {MANIFOLD_API_KEY}"},
+                params={"limit": 100, "userId": f"{MANIFOLD_USER_ID}"},
+                timeout=10
+            )
+            r.raise_for_status()
+            bets = r.json()
+            for bet in bets:
+                if not bet.get("isRedemption") and float(bet.get("shares", 0)) > 0.01:
+                    ManifoldAPI.open_positions.add(bet["contractId"])
+            return True
+        except Exception as e:
+            print(Fore.RED + f"  [查询持仓失败] {e}")
+            return False
+
+# curl -X GET "https://api.manifold.markets/v0/user/pengbaihenry" \
+#   -H "Authorization: Key 5df9dedd-cc0a-45ea-a602-655ae80a9e62"
