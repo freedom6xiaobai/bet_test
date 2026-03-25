@@ -66,7 +66,8 @@ class PolymarketAPI:
 
                 if yes_price is None:
                     continue
-
+                # close_ms = m.get("closeTime", 0)
+                # end_date = datetime.fromtimestamp(close_ms / 1000).strftime("%Y-%m-%d") if close_ms else ""
                 out.append({
                     "platform": "Polymarket",
                     "id": m.get("id") or m.get("conditionId", ""),
@@ -75,6 +76,7 @@ class PolymarketAPI:
                     "yes_price": yes_price,
                     "no_price": round(1 - yes_price, 4),
                     "end_date": m.get("endDate", ""),
+                    "close_date_time": m.get("closeTime", 0),
                     "volume": m.get("volume", 0),
                 })
             except Exception:
@@ -217,7 +219,7 @@ class ManifoldAPI:
 
     # Manifold 的下注接口需要提供市场ID、选择的结果（YES/NO）和下注金额（Mana数量）。以下是一个示例下注函数。
     @staticmethod
-    def place_bet(contract_id: str, outcome: str = 'NO', amount: int = 1) -> dict:
+    def place_bet(contract_id: str, outcome: str = 'NO', amount: int = 10) -> dict:
         """
         下注
         contract_id : 市场 id
