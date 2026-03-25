@@ -68,8 +68,27 @@ class Utils:
             if not DRY_RUN and m["platform"] == "Manifold":
                 # 先判断是否有仓位，有仓位跳过，没有仓位才下
                 if m["id"] in ManifoldAPI.open_positions:
-                    print(Fore.RED + Style.DIM + f"  [跳过] 已有持仓: {m['question'][:40]}")
-                    continue
+                    print(Fore.RED + Style.DIM + f"  [跳过] 已有持仓: {m['question'][:40]}, prepare update clear position")
+
+                    buy_price = ManifoldAPI.open_positions.get(m["id"], 0)
+                    current_no = m["no_price"]
+                    profit = current_no - buy_price  # 当前 No 价 - 买入 No 价
+
+                    if yp >= 0.30: # 止损：Yes 涨超 30%，说明事件可能真的发生，快跑
+                        print(Fore.RED + f"  [止损] Yes={yp:.3f}，平仓")
+                        ManifoldAPI.sell_shares(m["id"], outcome="NO")
+                        ManifoldAPI.open_positions.pop(m["id"], None)
+
+                    # 止盈：No 价格涨了 4 分以上（Yes 跌了），锁利
+                    elif profit >= 0.04:  # Yes 跌到 2% 以下，No ≈ 0.98，涨了足够多
+                        print(Fore.GREEN + f"  [止盈] 盈利={profit:.3f}，平仓锁利")
+                        ManifoldAPI.sell_shares(m["id"], outcome="NO")
+                        ManifoldAPI.open_positions.pop(m["id"], None)
+                    else:
+                        print(Fore.WHITE + Style.DIM + f"  [持仓中] Yes={yp:.3f}  {m['question'][:40]}")
+                        # ManifoldAPI.sell_shares(m["id"], outcome="NO")
+                        # ManifoldAPI.open_positions.pop(m["id"], None)
+                    continue  # 无论如何跳过下注
 
                 bet_response = ManifoldAPI.place_bet(contract_id=m["id"])
                 if bet_response.get("betId"):

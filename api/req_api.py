@@ -137,7 +137,7 @@ class KalshiAPI:
 class ManifoldAPI:
     BASE = "https://api.manifold.markets/v0"
 
-    open_positions: set[str] = set()  # 存储当前持仓的市场ID
+    open_positions: dict[str, float] = {}  # 存储当前持仓的市场ID contractId → 买入时 no_price
 
     def __init__(self):
         ManifoldAPI.get_all_my_bets()  # 初始化时查询持仓，填充 open_positions 集合
@@ -256,6 +256,10 @@ class ManifoldAPI:
                 timeout=10
             )
             r.raise_for_status()
+            code = r.status_code
+            if code != 200:
+                print(Fore.RED + f"  [卖出失败] {r.json().get('message')}")
+                return {}
             return r.json()
         except Exception as e:
             print(Fore.RED + f"  [卖出失败] {e}")
@@ -275,7 +279,10 @@ class ManifoldAPI:
             bets = r.json()
             for bet in bets:
                 if not bet.get("isRedemption") and float(bet.get("shares", 0)) > 0.01:
-                    ManifoldAPI.open_positions.add(bet["contractId"])
+                    # 买入时的 no_price = 1 - probBefore
+                    buy_no_price = round(1 - float(bet["probBefore"]), 4)
+                    ManifoldAPI.open_positions[bet["contractId"]] = buy_no_price  # 记录买入价
+            print(Fore.GREEN + f"  [持仓] {ManifoldAPI.open_positions}")
             return True
         except Exception as e:
             print(Fore.RED + f"  [查询持仓失败] {e}")
